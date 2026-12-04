@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="es-CL">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SIC 360° Landing Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1efe9;color:#252521;font:16px/1.5 Arial,sans-serif}header{background:#20231f;color:#f9f7ed;padding:48px max(5vw,calc((100vw - 1200px)/2)) 40px}header span{color:#d7ed94;font-weight:bold}h1{font-size:clamp(38px,7vw,78px);letter-spacing:-.065em;margin:0}h2,h3{letter-spacing:-.035em;margin:.1em 0 .65em}main{max-width:1240px;margin:auto;padding:24px 20px 60px;display:grid;grid-template-columns:minmax(310px,390px) minmax(0,1fr);gap:24px}section,aside{background:#fffdf7;border:1px solid #d9d6cc;border-radius:16px;padding:22px;min-width:0}label{display:block;font-weight:bold;margin:12px 0 5px}input,textarea,select{width:100%;padding:10px;border:1px solid #8e9186;border-radius:7px;background:white;color:inherit;font:inherit}textarea{resize:vertical}button{border:1px solid #42483a;border-radius:8px;background:#f0f3e5;padding:10px 13px;color:#242822;font:inherit;font-weight:bold;cursor:pointer}button.primary,button[aria-pressed=true]{background:#d7ed94;color:#20231f}button:disabled{opacity:.5;cursor:default}.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.hint{color:#53574e;font-size:.9rem}details{margin:18px 0}summary{cursor:pointer;font-weight:bold}iframe{display:block;width:100%;height:570px;background:#fff;border:1px solid #a6a99d;border-radius:9px;margin:auto}.mobile{max-width:390px}.rationale{background:#eaf0d8;padding:13px;border-radius:8px}.edit{display:grid;grid-template-columns:1fr 1fr;gap:12px}.edit textarea{min-height:90px}#status{min-height:1.5em;color:#394724}button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #52651f;outline-offset:2px}@media(max-width:760px){main{display:block}aside{margin-bottom:20px}.edit{grid-template-columns:1fr}} 
+</style>
+<header><span>SIC 360°</span><h1>Landing Studio</h1><p>Del brief del cliente a tres propuestas de landing listas para editar.</p></header>
+<main>
+<aside>
+<h2>Brief del cliente</h2>
+<form id="brief">
+<label for="instruction">Instrucción libre</label><textarea id="instruction" rows="5" placeholder="Crea una landing para…"></textarea>
+<p class="hint">Puedes escribir libremente y copiar el encargo para ChatGPT. Para generar aquí, completa los datos clave o usa «Marca:», «Oferta:», «Público:» y «Beneficio:» en líneas separadas.</p>
+<div class="actions"><button type="button" id="extract">Extraer campos</button><button type="button" id="example">Cargar ejemplo</button></div>
+<div id="fields"></div>
+<label for="goal">Objetivo</label><select id="goal"><option>Cotizar</option><option>Agendar</option><option>Comprar</option><option>Solicitar información</option></select>
+<label for="awareness">Consciencia del público</label><select id="awareness"><option>Problema</option><option>Solución</option><option>Producto</option></select>
+<div class="actions"><button class="primary" type="submit">Generar 3 propuestas</button></div>
+</form>
+<details><summary>Trabajar el encargo con ChatGPT</summary>
+<p class="hint">Copia el encargo, pégalo en ChatGPT y luego importa aquí el JSON de las tres propuestas.</p>
+<button id="prompt">Preparar encargo</button>
+<label for="instructionOut">Encargo para copiar</label><textarea id="instructionOut" rows="4" readonly></textarea>
+<label for="incoming">JSON de propuestas</label><textarea id="incoming" rows="4"></textarea>
+<div class="actions"><button id="import">Importar propuestas</button></div>
+</details>
+<details><summary>Bibliografía aplicada</summary>
+<p><b>Schwartz, Breakthrough Advertising.</b> Ajusta el punto de partida según consciencia.</p>
+<p><b>Miller, Building a StoryBrand.</b> Ordena el recorrido en un problema, un plan y una acción clara.</p>
+<p><b>Hopkins, Scientific Advertising, y Cialdini, Influence.</b> Vinculan la promesa con demostración y evidencia aportada.</p>
+<p><b>Kahneman, Thinking, Fast and Slow.</b> Sirve como marco para reducir decisiones y esfuerzo de lectura.</p>
+<p><b>Ries y Trout, Positioning, y Ogilvy, Ogilvy on Advertising.</b> Orientan la especificidad del público, la oferta y el titular.</p>
+<p><b>Sharp, How Brands Grow, y Romaniuk, Building Distinctive Brand Assets.</b> Inspiran consistencia de marca entre anuncio y landing.</p>
+<p><b>Dondis, A Primer of Visual Literacy, y Müller-Brockmann, Grid Systems in Graphic Design.</b> Guían jerarquía, contraste y retícula.</p>
+<p><b>Binet y Field, The Long and the Short of It.</b> Distinguen activación y construcción de marca. Cada propuesta incluye una hipótesis de prueba.</p>
+</details>
+</aside>
+<section aria-labelledby="results">
+<h2 id="results">Propuestas</h2>
+<p id="status" role="status"></p>
+<div id="choices" class="actions" aria-label="Propuestas disponibles"></div>
+<div id="output" hidden>
+<p class="rationale" id="rationale"></p>
+<div class="actions"><button id="desktop" aria-pressed="true">Escritorio</button><button id="mobile" aria-pressed="false">Móvil</button><button class="primary" id="download">Descargar landing HTML</button></div>
+<iframe title="Vista previa de la landing" id="preview" sandbox></iframe>
+<details><summary>Editar textos y secciones</summary><div id="edit" class="edit"></div></details>
+</div>
+</section>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const fields={brand:'Marca',offer:'Oferta',audience:'Público',benefit:'Beneficio',problem:'Problema',difference:'Diferenciador',proof:'Evidencia verificable',objection:'Objeción',answer:'Respuesta confirmada',cta:'Texto del botón',destination:'Destino (https://, mailto: o WhatsApp)',image:'Imagen propia (URL https:// opcional)'};
+const briefKeys=[...Object.keys(fields),'goal','awareness','instruction'];
+for(const [id,label] of Object.entries(fields)){
+ const wrapper=document.createElement('div');
+ const title=document.createElement('label');
+ title.htmlFor=id;title.textContent=label;
+ const input=document.createElement('input');
+ input.id=id;input.maxLength=450;
+ wrapper.append(title,input);$('fields').append(wrapper);
+}
+const example={brand:'UGC Studio',offer:'Producción de anuncios con modelos UGC',audience:'Marcas y agencias de Chile',benefit:'Produce anuncios con frecuencia y controla el alcance de cada pieza.',problem:'Tu próximo lanzamiento tiene fecha y todavía falta definir qué anuncio producir.',difference:'Cotización desglosada por pieza, variantes, revisiones y uso en pauta.',cta:'Solicita una propuesta personalizada',instruction:'Crea una landing para UGC Studio que invite a marcas y agencias chilenas a cotizar producción de anuncios.'};
+const modes=['Conversión directa','Demostración de valor','Confianza y alcance'];
+const editable={title:'Titular',subtitle:'Bajada',section:'Título de la sección',items:'Puntos de contenido (uno por línea)',closing:'Título del cierre',cta:'Botón',rationale:'Fundamento e hipótesis de prueba'};
+let proposals=[], selected=0, current={};
+const read=()=>Object.fromEntries(briefKeys.map(key=>[key,$(key).value.trim()]));
+const restore=data=>briefKeys.forEach(key=>{if(typeof data[key]==='string')$(key).value=data[key]});
+const status=s=>{$('status').textContent=s};
+function persist(){try{localStorage.setItem('sic360-landing-brief',JSON.stringify(read()))}catch{}}
+function extract(){
+ const map={'marca':'brand','cliente':'brand','oferta':'offer','servicio':'offer','producto':'offer','publico':'audience','audiencia':'audience','beneficio':'benefit','problema':'problem','diferenciador':'difference','evidencia':'proof','objecion':'objection','respuesta':'answer','cta':'cta','destino':'destination','imagen':'image'};
+ let count=0;
+ for(const line of $('instruction').value.split('\n')){
+  const match=line.match(/^\s*([^:]+):\s*(.+)$/);
+  if(!match)continue;
+  const key=map[match[1].trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')];
+  if(key){$(key).value=match[2].trim();count++}
+ }
+ persist();
+ return count;
+}
+function destination(value){
+ try{
+  if(/^\+?[1-9]\d{7,14}$/.test(value))return 'https://wa.me/'+value.replace('+','');
+  const url=new URL(value);
+  if(['https:','mailto:'].includes(url.protocol)&&!url.username&&!url.password)return url.href;
+ }catch{}
+ return '';
+}
+const action={Cotizar:'Solicita una cotización',Agendar:'Agenda una reunión',Comprar:'Compra ahora','Solicitar información':'Solicita información'};
+const closing={Cotizar:'Conversemos sobre tu proyecto',Agendar:'Definamos el próximo paso',Comprar:'Elige tu próxima compra','Solicitar información':'Resuelve tus dudas'};
+function generate(b){
+ const cta=b.cta||action[b.goal]||'Solicita información';
+ const focus=b.awareness==='Problema'&&b.problem?b.problem:b.awareness==='Solución'?b.benefit:b.offer;
+ const diff=b.difference||b.benefit;
+ return [
+  {title:focus,subtitle:b.offer+' para '+b.audience+'. '+(focus===b.benefit?diff:b.benefit),section:'Cómo empezar',items:['Revisa la oferta',cta,'Confirma el alcance con '+b.brand],closing:closing[b.goal],cta,rationale:'Schwartz y StoryBrand. Probar si abrir con el nivel de consciencia elegido aumenta las acciones iniciadas por visita.'},
+  {title:b.benefit,subtitle:b.offer+' · '+b.audience,section:'Qué puedes evaluar',items:[diff,b.proof||b.offer],closing:'Revisa la propuesta para tu caso',cta,rationale:'Hopkins y Ogilvy. Probar si abrir con el beneficio y mostrar la evidencia disponible mejora la proporción de consultas calificadas.'},
+  {title:b.offer,subtitle:b.difference||b.benefit,section:b.objection&&b.answer?'Una pregunta antes de decidir':'Alcance de la propuesta',items:b.objection&&b.answer?[b.objection,b.answer]:[b.audience,b.benefit,b.proof||diff],closing:'Aclara las condiciones de tu proyecto',cta,rationale:'Cialdini y Kahneman. Probar si aclarar alcance u objeciones antes del botón reduce consultas que quedan fuera de la oferta.'}
+ ];
+}
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function page(p,b,index){
+ const href=destination(b.destination);
+ const image=destination(b.image);
+ const palette=[['#122a25','#e4f3db','#f8f8ef'],['#2e2447','#efe6ff','#fbf7ff'],['#34281d','#f9e4c5','#fff9ee']][index];
+ const button=href?'<a class="button" href="'+esc(href)+'">'+esc(p.cta)+'</a>':'<span class="button pending">'+esc(p.cta)+'</span>';
+ return '<!doctype html><html lang="es-CL"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="'+esc(p.subtitle)+'"><title>'+esc(b.brand)+' | '+esc(p.title)+'</title><style>*{box-sizing:border-box}body{margin:0;color:'+palette[0]+';background:'+palette[2]+';font:17px/1.5 Arial,sans-serif;overflow-wrap:anywhere}header,section,footer{padding:clamp(24px,6vw,84px) max(6vw,calc((100vw - 1060px)/2))}header{background:'+palette[0]+';color:white}header p{max-width:650px}h1{max-width:880px;font-size:clamp(33px,7vw,84px);line-height:1.02;letter-spacing:-.055em;margin:.4em 0}h2{line-height:1.1;font-size:clamp(24px,4vw,48px)}.brand{font-weight:bold}.button{background:'+palette[1]+';color:'+palette[0]+';display:inline-block;padding:14px 20px;border-radius:8px;font-weight:bold}.pending{border:1px dashed currentColor}ul{padding:0;list-style:none;display:grid;gap:12px;grid-template-columns:'+(index===1?'repeat(auto-fit,minmax(min(100%,190px),1fr))':'1fr')+'}li{padding:18px;border:1px solid currentColor;border-radius:8px}footer{background:'+palette[1]+'}footer a{border:1px solid currentColor}img{width:100%;max-height:520px;object-fit:contain;margin:20px 0}a:focus-visible{outline:3px solid #e77e35;outline-offset:4px}</style><body><header><div class="brand">'+esc(b.brand)+'</div><h1>'+esc(p.title)+'</h1><p>'+esc(p.subtitle)+'</p>'+button+'</header><main><section><h2>'+esc(p.section)+'</h2>'+(image.startsWith('https:')?'<img src="'+esc(image)+'" alt="'+esc(b.offer)+'">':'')+'<ul>'+p.items.map(item=>'<li>'+esc(item)+'</li>').join('')+'</ul>'+((b.proof&&index===0)?'<p>'+esc(b.proof)+'</p>':'')+'</section></main><footer><h2>'+esc(p.closing)+'</h2>'+button+'</footer></body></html>';
+}
+function preview(){ $('preview').srcdoc=page(proposals[selected],current,selected); }
+function render(){
+ $('output').hidden=false;
+ const choices=$('choices');choices.replaceChildren();
+ modes.forEach((name,i)=>{
+  const button=document.createElement('button');
+  button.textContent=name;button.setAttribute('aria-pressed',i===selected);
+  button.onclick=()=>{selected=i;render()};choices.append(button);
+ });
+ const edit=$('edit');edit.replaceChildren();
+ for(const [key,name] of Object.entries(editable)){
+  const wrapper=document.createElement('div'), label=document.createElement('label'), area=document.createElement('textarea');
+  area.id='edit-'+key;label.htmlFor=area.id;label.textContent=name;
+  area.value=key==='items'?proposals[selected][key].join('\n'):proposals[selected][key];
+  area.oninput=()=>{
+   proposals[selected][key]=key==='items'?area.value.split('\n').map(x=>x.trim()).filter(Boolean):area.value;
+   $('rationale').textContent=proposals[selected].rationale;preview();
+  };
+  wrapper.append(label,area);edit.append(wrapper);
+ }
+ $('rationale').textContent=proposals[selected].rationale;
+ preview();
+ status(destination(current.destination)?'Tres propuestas disponibles.':'Tres propuestas disponibles. Añade un destino válido para habilitar el botón de la landing.');
+}
+$('brief').onsubmit=event=>{
+ event.preventDefault();extractMissing();
+ const data=read();
+ if(!data.brand||!data.offer||!data.audience||!data.benefit){status('Completa Marca, Oferta, Público y Beneficio para generar las propuestas.');return}
+ current=data;proposals=generate(current);selected=0;render();persist();
+};
+function extractMissing(){
+ const before=read();
+ extract();
+ for(const key of Object.keys(fields))if(before[key])$(key).value=before[key];
+}
+$('extract').onclick=()=>status(extract()+' campos extraídos. Puedes editar los datos antes de generar.');
+$('example').onclick=()=>{restore(Object.fromEntries(briefKeys.map(key=>[key,example[key]||({goal:'Cotizar',awareness:'Problema'}[key]||'')])));$('brief').requestSubmit()};
+$('brief').addEventListener('input',()=>{
+ persist();
+ if(proposals.length){
+  current={...current,destination:$('destination').value.trim(),image:$('image').value.trim()};
+  preview();
+  status(destination(current.destination)?'Destino habilitado para la exportación.':'Añade un destino válido para habilitar el botón de la landing.');
+ }
+});
+$('mobile').onclick=()=>setWidth(true);
+$('desktop').onclick=()=>setWidth(false);
+function setWidth(mobile){
+ $('preview').classList.toggle('mobile',mobile);
+ $('mobile').setAttribute('aria-pressed',mobile);$('desktop').setAttribute('aria-pressed',!mobile);
+}
+$('download').onclick=()=>{
+ const slug=current.brand.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'cliente';
+ const url=URL.createObjectURL(new Blob([page(proposals[selected],current,selected)],{type:'text/html;charset=utf-8'}));
+ const link=document.createElement('a');link.href=url;link.download=slug+'-landing-'+(selected+1)+'.html';link.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+ status(destination(current.destination)?'Landing exportada con destino activo.':'Borrador exportado. El botón queda pendiente hasta configurar un destino.');
+};
+$('prompt').onclick=()=>{
+ $('instructionOut').value='Actúa como estratega, redactor y director de arte para landings de conversión en Chile. Usa Schwartz para nivel de consciencia, StoryBrand para recorrido, Hopkins para demostración, Cialdini para prueba auténtica, Ries/Trout para posicionamiento, Ogilvy para especificidad, Kahneman para fricción, Sharp/Romaniuk para consistencia y Binet/Field para formular hipótesis. Produce exactamente tres alternativas en orden: conversión directa, demostración de valor y confianza/alcance. No inventes pruebas, precios, plazos, derechos ni resultados. Datos faltantes: omítelos del copy. Usa un CTA y ajusta a intención. Devuelve solo JSON como objeto {"brand":"marca","proposals":[{"title":"…","subtitle":"…","section":"…","items":["…"],"closing":"…","cta":"…","rationale":"fundamento e hipótesis falsable"}]} con tres propuestas. Brief e instrucción:\n'+JSON.stringify(read(),null,2);
+ $('instructionOut').focus();$('instructionOut').select();
+};
+$('import').onclick=()=>{
+ try{
+  const raw=$('incoming').value.trim().replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
+  const parsed=JSON.parse(raw);
+  const incoming=Array.isArray(parsed)?parsed:parsed.proposals;
+  if(!Array.isArray(incoming)||incoming.length!==3||!incoming.every(p=>p&&Object.keys(editable).every(k=>k==='items'?Array.isArray(p[k])&&p[k].length&&p[k].every(s=>typeof s==='string'&&s.trim()):typeof p[k]==='string'&&p[k].trim())))throw Error();
+  current=read();
+  if(!current.brand&&typeof parsed.brand==='string')current.brand=parsed.brand.trim();
+  if(!current.brand)throw Error();
+  $('brand').value=current.brand;proposals=incoming;selected=0;render();persist();
+ }catch{status('Importación pendiente. Pega tres propuestas con todos los campos del esquema y especifica la marca en el brief o en el JSON.')}
+};
+let saved={};
+try{saved=JSON.parse(localStorage.getItem('sic360-landing-brief')||'{}')||{}}catch{}
+if(Object.keys(saved).length){
+ restore(saved);
+ if(saved.brand&&saved.offer&&saved.audience&&saved.benefit)$('brief').requestSubmit();
+ else status('Completa el brief para generar tres propuestas.');
+}else $('example').click();
+</script>
+</html>
